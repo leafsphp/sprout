@@ -225,6 +225,10 @@ class Prompt
                         $this->currentInput = substr($this->currentInput, 0, -1);
                         $this->renderPrompt($this->questions[$this->cursor], $this->currentInput !== '');
                     }
+                } elseif ($keyPress[0] === "\033" || $prompt['type'] === 'select' || (strlen($keyPress) === 1 && ord($keyPress) < 32)) {
+                    // Esc, keys with no meaning here (Home, F-keys) and typing
+                    // on a select change nothing, so the prompt is left as it is
+                    continue;
                 } else {
                     if ($prompt['type'] === 'confirm') {
                         $keyPress = strtolower($keyPress);
