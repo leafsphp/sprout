@@ -80,11 +80,27 @@ class Npm
      */
     public function install($package = null, $callback = null): Process
     {
+        $this->ensurePackageJson();
+
         $process = new Process("{$this->packageManager} add $package");
         $process->setTimeout(null);
         $process->run($callback);
 
         return $process;
+    }
+
+    /**
+     * Give the current directory its own package.json when it has none.
+     * Without one, npm walks up the tree and installs into the nearest
+     * parent project, which breaks an app created inside a JS project.
+     */
+    protected function ensurePackageJson(): void
+    {
+        $packageJson = getcwd() . '/package.json';
+
+        if (!file_exists($packageJson)) {
+            file_put_contents($packageJson, "{\n  \"private\": true\n}\n");
+        }
     }
 
     /**

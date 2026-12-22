@@ -31,3 +31,49 @@ test('failed processes report exit code and are not successful', function () {
         ->and($process->getExitCode())->toBe(5)
         ->and($process->getErrorOutput())->toContain('boom');
 });
+
+test('npm install gives a folder with no package.json its own', function () {
+    $parent = sys_get_temp_dir() . '/sprout-npm-' . uniqid();
+    $app = "$parent/app";
+
+    mkdir($app, 0777, true);
+    file_put_contents("$parent/package.json", '{"name": "parent-project"}');
+
+    $cwd = getcwd();
+    chdir($app);
+
+    // a stand-in package manager that only exits, so nothing is downloaded
+    $php = escapeshellarg(PHP_BINARY);
+    $process = sprout()->npm("$php -r \"exit(0);\" --")->install('left-pad');
+
+    chdir($cwd);
+
+    expect($process->isSuccessful())->toBeTrue()
+        ->and(json_decode(file_get_contents("$app/package.json"), true))->toBe(['private' => true])
+        ->and(file_get_contents("$parent/package.json"))->toBe('{"name": "parent-project"}');
+
+    unlink("$app/package.json");
+    unlink("$parent/package.json");
+    rmdir($app);
+    rmdir($parent);
+});
+
+test('npm install leaves an existing package.json alone', function () {
+    $app = sys_get_temp_dir() . '/sprout-npm-' . uniqid();
+
+    mkdir($app, 0777, true);
+    file_put_contents("$app/package.json", '{"name": "mine"}');
+
+    $cwd = getcwd();
+    chdir($app);
+
+    $php = escapeshellarg(PHP_BINARY);
+    sprout()->npm("$php -r \"exit(0);\" --")->install('left-pad');
+
+    chdir($cwd);
+
+    expect(file_get_contents("$app/package.json"))->toBe('{"name": "mine"}');
+
+    unlink("$app/package.json");
+    rmdir($app);
+});
