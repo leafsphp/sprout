@@ -35,12 +35,15 @@ function promptWithKeys(string $type, string $keys): array
     ];
 }
 
+// Windows prompts read a whole line with readline() instead of single keys,
+// so the tests that send raw keys and expect an answer only run elsewhere
+
 test('escape on a select leaves the prompt as it is', function () {
     $result = promptWithKeys('select', "\033");
 
     expect($result['drawn'])->toBe(1)
         ->and($result['answer'])->toBe('one');
-});
+})->skipOnWindows();
 
 test('typing on a select does not draw it again', function () {
     expect(promptWithKeys('select', 'a')['drawn'])->toBe(1);
@@ -52,8 +55,8 @@ test('keys with no meaning are ignored on every prompt', function (string $type)
 
 test('escape is not typed into a text prompt', function () {
     expect(promptWithKeys('text', "\033")['answer'])->toBe('fallback');
-});
+})->skipOnWindows();
 
 test('arrow keys still move a select', function () {
     expect(promptWithKeys('select', "\033[B")['answer'])->toBe('two');
-});
+})->skipOnWindows();
